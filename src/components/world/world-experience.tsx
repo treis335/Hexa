@@ -58,6 +58,7 @@ export default function WorldExperience() {
               {symbol}
             </button>
           ))}
+          <button type="button" className="jump-control" aria-label="Jump" onPointerDown={(event) => { event.preventDefault(); (window as Window & { __hexaJump?: () => void }).__hexaJump?.(); }}>✦</button>
         </div>
         <button className="mode-toggle" type="button" onClick={() => setCameraMode((v) => v === "third" ? "first" : "third")}>
           {cameraMode === "third" ? "◉ THIRD PERSON" : "◎ FIRST PERSON"}
