@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+:root{color-scheme:dark;--ink:#f4f6f3;--muted:#a9b5b0;--mint:#a9f3c5;--panel:rgba(9,20,20,.72)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081516;color:var(--ink);font-family:'DM Sans',sans-serif}
+button{font:inherit}
+.game-shell{width:100%;height:100dvh;position:relative;overflow:hidden;background:#081516}
+.world-canvas{position:absolute;inset:0}
+.world-canvas canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,3vw,30px)}
+.hud button,.hud a,.hud .interactive{pointer-events:auto}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.brand{font-family:'Space Grotesk',sans-serif;font-size:23px;font-weight:700;letter-spacing:.18em}
+.brand span{color:var(--mint)}
+.eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#b9ccc3;margin-top:4px}
+.world-chip,.hint,.mode-toggle,.mobile-controls button{border:1px solid rgba(220,255,239,.16);background:var(--panel);backdrop-filter:blur(16px);color:var(--ink);border-radius:999px}
+.world-chip{padding:10px 15px;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.hero-copy{position:absolute;left:clamp(18px,5vw,64px);top:31%;max-width:330px;pointer-events:none;text-shadow:0 3px 25px #071312}
+.hero-copy .eyebrow{color:var(--mint)}
+.hero-copy h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(38px,6vw,76px);line-height:.96;letter-spacing:-.065em;margin:12px 0}
+.hero-copy p{color:#d0ddd7;line-height:1.55;font-size:14px;max-width:270px}
+.bottom-hud{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.hint{padding:11px 15px;color:#d4e0da;font-size:12px}
+.mode-toggle{padding:11px 16px;font-size:12px;cursor:pointer;transition:.2s}
+.mode-toggle:hover{background:rgba(31,67,56,.9);border-color:rgba(169,243,197,.5)}
+.mobile-controls{display:none;gap:8px;pointer-events:auto}
+.mobile-controls button{width:48px;height:48px;font-size:18px;touch-action:none}
+@media(max-width:700px){.hero-copy{top:auto;bottom:24%;left:20px;max-width:250px}.hero-copy h1{font-size:48px}.hero-copy p{font-size:12px;max-width:220px}.hint{display:none}.mobile-controls{display:flex}.bottom-hud{align-items:flex-end}.topbar{align-items:center}.brand{font-size:19px}}
