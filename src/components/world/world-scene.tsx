@@ -5,7 +5,7 @@ import { Cloud, Environment, Float, Sky, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
-type Props = { cameraMode: "third" | "first" };
+type Props = { cameraMode: "third" | "first"; onDiscover: () => void };
 type TreeData = { x: number; z: number; scale: number; tone: number };
 
 function terrainHeight(x: number, z: number) {
@@ -141,13 +141,14 @@ function Island() {
   </group>;
 }
 
-function Avatar({ cameraMode }: Props) {
+function Avatar({ cameraMode, onDiscover }: Props) {
   const root = useRef<THREE.Group>(null);
   const keys = useRef<Record<string, boolean>>({});
   const velocity = useRef(0);
   const yaw = useRef(0);
   const jump = useRef(0);
   const verticalVelocity = useRef(0);
+  const relicFound = useRef(false);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -155,15 +156,20 @@ function Avatar({ cameraMode }: Props) {
       if (e.code === "Space" && jump.current <= 0.02) verticalVelocity.current = 5.2;
     };
     const up = (e: KeyboardEvent) => { keys.current[e.code] = false; };
+    const interact = () => { keys.current.KeyE = true; };
     const touch = (window as Window & { __hexaMoveState?: Record<string, boolean> }).__hexaMoveState ?? {};
     (window as Window & { __hexaMoveState?: Record<string, boolean> }).__hexaMoveState = touch;
-    (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove = (key, value) => { touch[key] = value; };\n    (window as Window & { __hexaJump?: () => void }).__hexaJump = () => { if (jump.current <= 0.02) verticalVelocity.current = 5.2; };
+    (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove = (key, value) => { touch[key] = value; };
+    (window as Window & { __hexaJump?: () => void }).__hexaJump = () => { if (jump.current <= 0.02) verticalVelocity.current = 5.2; };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
+    (window as Window & { __hexaInteract?: () => void }).__hexaInteract = interact;
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
-      delete (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove;\n      delete (window as Window & { __hexaJump?: () => void }).__hexaJump;
+      delete (window as Window & { __hexaInteract?: () => void }).__hexaInteract;
+      delete (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove;
+      delete (window as Window & { __hexaJump?: () => void }).__hexaJump;
     };
   }, []);
 
@@ -176,6 +182,11 @@ function Avatar({ cameraMode }: Props) {
     const left = k.KeyA || k.ArrowLeft || t.left;
     const right = k.KeyD || k.ArrowRight || t.right;
     const dir = (forward ? 1 : 0) - (backward ? 1 : 0);
+    if (k.KeyE && !relicFound.current && Math.hypot(root.current.position.x - 4, root.current.position.z - 2) < 2.5) {
+      relicFound.current = true;
+      onDiscover();
+    }
+    k.KeyE = false;
     const turn = (right ? 1 : 0) - (left ? 1 : 0);
     yaw.current -= turn * delta * 2.25;
     velocity.current = THREE.MathUtils.damp(velocity.current, dir * 4.1, 5, delta);
@@ -209,7 +220,7 @@ function Avatar({ cameraMode }: Props) {
   </group>;
 }
 
-function SceneContent({ cameraMode }: Props) {
+function SceneContent({ cameraMode, onDiscover }: Props) {
   return <>
     <color attach="background" args={["#9bc7c3"]} />
     <fog attach="fog" args={["#9bc7c3", 24, 72]} />
@@ -224,12 +235,12 @@ function SceneContent({ cameraMode }: Props) {
     <Float speed={1.4} rotationIntensity={0.15} floatIntensity={0.35}>
       <mesh position={[4, terrainHeight(4, 2) + 2.3, 2]}><dodecahedronGeometry args={[0.45, 0]} /><meshStandardMaterial color="#f4c76d" emissive="#a66c23" emissiveIntensity={0.5} /></mesh>
     </Float>
-    <Avatar cameraMode={cameraMode} />
+    <Avatar cameraMode={cameraMode} onDiscover={onDiscover} />
   </>;
 }
 
-export default function WorldScene({ cameraMode }: Props) {
+export default function WorldScene({ cameraMode, onDiscover }: Props) {
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 3, 8], fov: 55 }} gl={{ antialias: true, powerPreference: "high-performance" }}>
-    <SceneContent cameraMode={cameraMode} />
+    <SceneContent cameraMode={cameraMode} onDiscover={onDiscover} />
   </Canvas>;
 }
