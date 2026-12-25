@@ -157,13 +157,13 @@ function Avatar({ cameraMode }: Props) {
     const up = (e: KeyboardEvent) => { keys.current[e.code] = false; };
     const touch = (window as Window & { __hexaMoveState?: Record<string, boolean> }).__hexaMoveState ?? {};
     (window as Window & { __hexaMoveState?: Record<string, boolean> }).__hexaMoveState = touch;
-    (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove = (key, value) => { touch[key] = value; };
+    (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove = (key, value) => { touch[key] = value; };\n    (window as Window & { __hexaJump?: () => void }).__hexaJump = () => { if (jump.current <= 0.02) verticalVelocity.current = 5.2; };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
-      delete (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove;
+      delete (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove;\n      delete (window as Window & { __hexaJump?: () => void }).__hexaJump;
     };
   }, []);
 
