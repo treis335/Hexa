@@ -41,7 +41,7 @@ function IslandTerrain() {
         colors.push(color.r * variation, color.g * variation, color.b * variation);
         if (r < rings && s < segments) {
           const i = r * (segments + 1) + s;
-          indices.push(i, i + segments + 1, i + 1, i + 1, i + segments + 1, i + segments + 2);
+          indices.push(i, i + 1, i + segments + 1, i + 1, i + segments + 2, i + segments + 1);
         }
       }
     }
@@ -129,7 +129,7 @@ function Island() {
       <circleGeometry args={[100, 96]} />
       <meshStandardMaterial color="#397e82" roughness={0.34} metalness={0.08} />
     </mesh>
-    <mesh position={[0, -0.72, 0]} scale={[1, 0.34, 1]} receiveShadow>
+    <mesh position={[0, -1.4, 0]} scale={[1, 0.1, 1]} receiveShadow>
       <sphereGeometry args={[12.9, 64, 32]} />
       <meshStandardMaterial color="#655d4d" roughness={1} />
     </mesh>
