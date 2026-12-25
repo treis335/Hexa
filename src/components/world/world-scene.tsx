@@ -6,98 +6,230 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 type Props = { cameraMode: "third" | "first" };
+type TreeData = { x: number; z: number; scale: number; tone: number };
+
+function terrainHeight(x: number, z: number) {
+  const d = Math.sqrt(x * x + z * z);
+  const edge = 12.4 + Math.sin(Math.atan2(z, x) * 5) * 0.8 + Math.cos(Math.atan2(z, x) * 8) * 0.45;
+  const coast = THREE.MathUtils.smoothstep(d, edge - 1.8, edge);
+  const hills = Math.max(0, 1 - d / 13) * (
+    Math.sin(x * 0.34 + z * 0.16) * 0.72 +
+    Math.cos(z * 0.39 - x * 0.12) * 0.48 +
+    Math.sin((x + z) * 0.2) * 0.35
+  );
+  return -0.22 + hills * (1 - coast) + Math.max(0, 1 - d / 13) * 0.32;
+}
+
+function IslandTerrain() {
+  const geometry = useMemo(() => {
+    const rings = 42, segments = 180, radius = 13.2;
+    const positions: number[] = [], colors: number[] = [], indices: number[] = [];
+    const color = new THREE.Color();
+    for (let r = 0; r <= rings; r++) {
+      const t = r / rings;
+      for (let s = 0; s <= segments; s++) {
+        const a = (s / segments) * Math.PI * 2;
+        const edge = radius + Math.sin(a * 5) * 0.8 + Math.cos(a * 8) * 0.45;
+        const distance = t * edge;
+        const x = Math.cos(a) * distance, z = Math.sin(a) * distance;
+        const y = terrainHeight(x, z);
+        positions.push(x, y, z);
+        if (distance > edge - 1.5) color.set("#cbb58a");
+        else if (y > 0.45) color.set("#8b9b78");
+        else color.set("#62936d");
+        const variation = 0.94 + (Math.sin(x * 3.1 + z * 1.7) * 0.025);
+        colors.push(color.r * variation, color.g * variation, color.b * variation);
+        if (r < rings && s < segments) {
+          const i = r * (segments + 1) + s;
+          indices.push(i, i + segments + 1, i + 1, i + 1, i + segments + 1, i + segments + 2);
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+  return <mesh geometry={geometry} receiveShadow castShadow>
+    <meshStandardMaterial vertexColors roughness={0.96} />
+  </mesh>;
+}
+
+function Forest() {
+  const trees = useMemo<TreeData[]>(() => Array.from({ length: 68 }, (_, i) => {
+    const a = i * 2.399963, r = 4.2 + ((i * 37) % 71) / 10;
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, scale: 0.68 + (i % 5) * 0.13, tone: i % 4 };
+  }), []);
+  return <group>{trees.map((tree, i) => {
+    const y = terrainHeight(tree.x, tree.z);
+    return <group key={i} position={[tree.x, y, tree.z]} scale={tree.scale}>
+      <mesh position={[0, 0.72, 0]} castShadow>
+        <cylinderGeometry args={[0.12, 0.2, 1.45, 7]} />
+        <meshStandardMaterial color="#76513a" roughness={1} />
+      </mesh>
+      <mesh position={[0, 1.65, 0]} castShadow>
+        <coneGeometry args={[0.88, 2.25, 7]} />
+        <meshStandardMaterial color={["#28644d", "#347657", "#477f59", "#245b49"][tree.tone]} flatShading roughness={1} />
+      </mesh>
+      <mesh position={[0, 2.25, 0]} castShadow>
+        <coneGeometry args={[0.58, 1.55, 7]} />
+        <meshStandardMaterial color="#528b61" flatShading roughness={1} />
+      </mesh>
+    </group>;
+  })}</group>;
+}
+
+function Trail() {
+  const curve = useMemo(() => new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-8, terrainHeight(-8, 2) + 0.035, 2),
+    new THREE.Vector3(-5, terrainHeight(-5, 1) + 0.035, 1),
+    new THREE.Vector3(-2, terrainHeight(-2, 0) + 0.035, 0),
+    new THREE.Vector3(1, terrainHeight(1, -1) + 0.035, -1),
+    new THREE.Vector3(4, terrainHeight(4, -2) + 0.035, -2),
+    new THREE.Vector3(7, terrainHeight(7, -3) + 0.035, -3),
+  ]), []);
+  return <mesh receiveShadow>
+    <tubeGeometry args={[curve, 90, 0.34, 8, false]} />
+    <meshStandardMaterial color="#b89a70" roughness={1} />
+  </mesh>;
+}
+
+function Ruins() {
+  const y = terrainHeight(-3.8, -5.2);
+  return <group position={[-3.8, y, -5.2]} rotation={[0, -0.25, 0]}>
+    <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
+      <boxGeometry args={[3.8, 0.22, 2.7]} />
+      <meshStandardMaterial color="#9b927c" roughness={1} />
+    </mesh>
+    {[-1.55, 1.55].map((x) => <group key={x} position={[x, 0, 0]}>
+      <mesh position={[0, 1.15, -1]} castShadow><boxGeometry args={[0.34, 2.3, 0.34]} /><meshStandardMaterial color="#aaa18a" roughness={1} /></mesh>
+      <mesh position={[0, 1.15, 1]} castShadow><boxGeometry args={[0.34, 2.3, 0.34]} /><meshStandardMaterial color="#aaa18a" roughness={1} /></mesh>
+    </group>)}
+    <mesh position={[0, 2.35, 0]} castShadow><boxGeometry args={[3.8, 0.3, 0.34]} /><meshStandardMaterial color="#b6a88d" roughness={1} /></mesh>
+    <mesh position={[0, 0.28, 0]}><boxGeometry args={[1.15, 0.55, 0.12]} /><meshStandardMaterial color="#514f43" roughness={1} /></mesh>
+  </group>;
+}
+
+function Rocks() {
+  const rocks = useMemo(() => Array.from({ length: 24 }, (_, i) => {
+    const a = i * 2.4, r = 5.5 + (i % 6) * 1.05;
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, s: 0.22 + (i % 4) * 0.13 };
+  }), []);
+  return <group>{rocks.map((rock, i) => <mesh key={i} position={[rock.x, terrainHeight(rock.x, rock.z) + rock.s * 0.35, rock.z]} scale={[rock.s * 1.4, rock.s, rock.s]} rotation={[i * 0.3, i, 0.2]} castShadow>
+    <dodecahedronGeometry args={[1, 0]} />
+    <meshStandardMaterial color={i % 3 === 0 ? "#8d9588" : "#777f75"} flatShading roughness={1} />
+  </mesh>)}</group>;
+}
 
 function Island() {
-  const trees = useMemo(()=>Array.from({length:42},(_,i)=>({x:Math.sin(i*12.989)*7,z:Math.cos(i*7.123)*6,scale:.65+(i%5)*.12})),[]);
   return <group>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.18,0]} receiveShadow>
-      <circleGeometry args={[15,96]}/><meshStandardMaterial color="#d5b77b" roughness={1}/>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.48, 0]}>
+      <circleGeometry args={[100, 96]} />
+      <meshStandardMaterial color="#397e82" roughness={0.34} metalness={0.08} />
     </mesh>
-    <mesh position={[0,-.55,0]} scale={[1,.28,1]} receiveShadow>
-      <sphereGeometry args={[13,64,32]}/><meshStandardMaterial color="#247d75" roughness={.9}/>
+    <mesh position={[0, -0.72, 0]} scale={[1, 0.34, 1]} receiveShadow>
+      <sphereGeometry args={[12.9, 64, 32]} />
+      <meshStandardMaterial color="#655d4d" roughness={1} />
     </mesh>
-    <mesh position={[0,.05,0]} scale={[1,.35,1]} receiveShadow>
-      <sphereGeometry args={[10.5,64,32]}/><meshStandardMaterial color="#8abf83" roughness={1}/>
-    </mesh>
-    <mesh position={[-2,1.05,-2]} scale={[1.8,1.5,1.3]} castShadow receiveShadow>
-      <coneGeometry args={[3,4,6]}/><meshStandardMaterial color="#738b79" flatShading/>
-    </mesh>
-    <mesh position={[3,.7,-4]} scale={[1.5,1.1,1.5]} castShadow>
-      <coneGeometry args={[2.6,3,6]}/><meshStandardMaterial color="#9caf83" flatShading/>
-    </mesh>
-    {trees.map((t,i)=><group key={i} position={[t.x,.35,t.z]} scale={t.scale}>
-      <mesh position={[0,.65,0]} castShadow><cylinderGeometry args={[.12,.2,1.3,6]}/><meshStandardMaterial color="#76533c"/></mesh>
-      <mesh position={[0,1.55,0]} castShadow><coneGeometry args={[.85,2.1,6]}/><meshStandardMaterial color={i%3===0?"#276b52":"#3e8960"} flatShading/></mesh>
-    </group>)}
-    <group position={[4,.2,2]}>
-      {[0,1,2].map(i=><mesh key={i} position={[i*.55, .25,0]} rotation={[0,0,0]} castShadow><boxGeometry args={[.5,.5,.5]}/><meshStandardMaterial color={i===1?"#c99d58":"#b9a17c"}/></mesh>)}
-    </group>
+    <IslandTerrain />
+    <Trail />
+    <Forest />
+    <Rocks />
+    <Ruins />
   </group>;
 }
 
 function Avatar({ cameraMode }: Props) {
-  const root=useRef<THREE.Group>(null);
-  const keys=useRef<Record<string,boolean>>({});
-  const velocity=useRef(0);
-  const yaw=useRef(0);
-  useEffect(()=>{
-    const down=(e:KeyboardEvent)=>{keys.current[e.code]=true};
-    const up=(e:KeyboardEvent)=>{keys.current[e.code]=false};
-    const touch=(window as any).__hexaMoveState ?? ((window as any).__hexaMoveState={});
-    (window as any).__hexaMove=(key:string,value:boolean)=>{touch[key]=value};
-    window.addEventListener("keydown",down);window.addEventListener("keyup",up);
-    return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up)};
-  },[]);
-  useFrame((state,delta)=>{
-    if(!root.current)return;
-    const k=keys.current as Record<string,boolean>;
-    const t=(window as any).__hexaMoveState ?? {};
-    const forward=k.KeyW||k.ArrowUp||t.forward;
-    const backward=k.KeyS||k.ArrowDown||t.back;
-    const left=k.KeyA||k.ArrowLeft||t.left;
-    const right=k.KeyD||k.ArrowRight||t.right;
-    const dir=(forward?1:0)-(backward?1:0);
-    const turn=(right?1:0)-(left?1:0);
-    yaw.current-=turn*delta*2.2;
-    velocity.current=THREE.MathUtils.damp(velocity.current,dir*4.2,5,delta);
-    root.current.position.x+=Math.sin(yaw.current)*velocity.current*delta;
-    root.current.position.z+=Math.cos(yaw.current)*velocity.current*delta;
-    root.current.rotation.y=yaw.current;
-    root.current.position.y=.12+Math.abs(Math.sin(state.clock.elapsedTime*9))*Math.min(Math.abs(velocity.current)*.025,.09);
-    const target=new THREE.Vector3(root.current.position.x, cameraMode==="first"?1.55:2.2,root.current.position.z);
-    const behind=new THREE.Vector3(-Math.sin(yaw.current)* (cameraMode==="first"?0:5),cameraMode==="first"?0:2.2,-Math.cos(yaw.current)*(cameraMode==="first"?0:5));
-    state.camera.position.lerp(target.clone().add(behind),1-Math.exp(-5*delta));
-    state.camera.lookAt(target.x+Math.sin(yaw.current)*4,target.y,target.z+Math.cos(yaw.current)*4);
+  const root = useRef<THREE.Group>(null);
+  const keys = useRef<Record<string, boolean>>({});
+  const velocity = useRef(0);
+  const yaw = useRef(0);
+  const jump = useRef(0);
+  const verticalVelocity = useRef(0);
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      keys.current[e.code] = true;
+      if (e.code === "Space" && jump.current <= 0.02) verticalVelocity.current = 5.2;
+    };
+    const up = (e: KeyboardEvent) => { keys.current[e.code] = false; };
+    const touch = (window as Window & { __hexaMoveState?: Record<string, boolean> }).__hexaMoveState ?? {};
+    (window as Window & { __hexaMoveState?: Record<string, boolean> }).__hexaMoveState = touch;
+    (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove = (key, value) => { touch[key] = value; };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      delete (window as Window & { __hexaMove?: (key: string, value: boolean) => void }).__hexaMove;
+    };
+  }, []);
+
+  useFrame((state, delta) => {
+    if (!root.current) return;
+    const k = keys.current;
+    const t = (window as Window & { __hexaMoveState?: Record<string, boolean> }).__hexaMoveState ?? {};
+    const forward = k.KeyW || k.ArrowUp || t.forward;
+    const backward = k.KeyS || k.ArrowDown || t.back;
+    const left = k.KeyA || k.ArrowLeft || t.left;
+    const right = k.KeyD || k.ArrowRight || t.right;
+    const dir = (forward ? 1 : 0) - (backward ? 1 : 0);
+    const turn = (right ? 1 : 0) - (left ? 1 : 0);
+    yaw.current -= turn * delta * 2.25;
+    velocity.current = THREE.MathUtils.damp(velocity.current, dir * 4.1, 5, delta);
+    const nextX = root.current.position.x + Math.sin(yaw.current) * velocity.current * delta;
+    const nextZ = root.current.position.z + Math.cos(yaw.current) * velocity.current * delta;
+    if (Math.hypot(nextX, nextZ) < 11.7) {
+      root.current.position.x = nextX;
+      root.current.position.z = nextZ;
+    } else velocity.current = 0;
+
+    verticalVelocity.current -= 12 * delta;
+    jump.current = Math.max(0, jump.current + verticalVelocity.current * delta);
+    if (jump.current <= 0) { jump.current = 0; verticalVelocity.current = 0; }
+    const ground = terrainHeight(root.current.position.x, root.current.position.z);
+    root.current.position.y = ground + 0.12 + jump.current + (Math.abs(velocity.current) > 0.2 ? Math.abs(Math.sin(state.clock.elapsedTime * 9)) * 0.035 : 0);
+    root.current.rotation.y = yaw.current;
+
+    const target = new THREE.Vector3(root.current.position.x, root.current.position.y + (cameraMode === "first" ? 1.55 : 1.7), root.current.position.z);
+    const behind = new THREE.Vector3(-Math.sin(yaw.current) * (cameraMode === "first" ? 0 : 5.4), cameraMode === "first" ? 0 : 2.3, -Math.cos(yaw.current) * (cameraMode === "first" ? 0 : 5.4));
+    state.camera.position.lerp(target.clone().add(behind), 1 - Math.exp(-5.5 * delta));
+    state.camera.lookAt(target.x + Math.sin(yaw.current) * 4, target.y, target.z + Math.cos(yaw.current) * 4);
   });
-  return <group ref={root} position={[0,.1,3]}>
-    {cameraMode==="third"&&<group>
-      <mesh position={[0,1,0]} castShadow><capsuleGeometry args={[.32,.75,4,8]}/><meshStandardMaterial color="#d5e4d8"/></mesh>
-      <mesh position={[0,1.72,0]} castShadow><sphereGeometry args={[.27,20,16]}/><meshStandardMaterial color="#d9a77d"/></mesh>
-      <mesh position={[0,1.77,.22]}><sphereGeometry args={[.08,12,8]}/><meshStandardMaterial color="#253a35"/></mesh>
+
+  return <group ref={root} position={[0, 0.1, 3]}>
+    {cameraMode === "third" && <group>
+      <mesh position={[0, 1, 0]} castShadow><capsuleGeometry args={[0.32, 0.75, 4, 8]} /><meshStandardMaterial color="#d5e4d8" roughness={0.72} /></mesh>
+      <mesh position={[0, 1.72, 0]} castShadow><sphereGeometry args={[0.27, 24, 18]} /><meshStandardMaterial color="#d9a77d" roughness={0.8} /></mesh>
+      <mesh position={[0, 1.77, 0.22]}><sphereGeometry args={[0.08, 12, 8]} /><meshStandardMaterial color="#253a35" /></mesh>
+      <mesh position={[0, 0.53, 0]} castShadow><boxGeometry args={[0.55, 0.16, 0.42]} /><meshStandardMaterial color="#354c47" /></mesh>
     </group>}
   </group>;
 }
 
-function SceneContent({cameraMode}:Props){
+function SceneContent({ cameraMode }: Props) {
   return <>
-    <color attach="background" args={["#9bc7c3"]}/>
-    <fog attach="fog" args={["#9bc7c3",18,55]}/>
-    <Sky distance={450000} sunPosition={[30,40,20]} inclination={.52} azimuth={.25}/>
-    <Stars radius={100} depth={30} count={500} factor={2} fade speed={.2}/>
-    <ambientLight intensity={1.2}/>
-    <directionalLight position={[10,18,8]} intensity={2.2} castShadow shadow-mapSize={[2048,2048]}/>
-    <Environment preset="sunset"/>
-    <Island/>
-    <Cloud position={[-8,8,-14]} speed={.15} opacity={.35} />
-    <Float speed={1.4} rotationIntensity={.15} floatIntensity={.35}>
-      <mesh position={[4,2.2,2]}><dodecahedronGeometry args={[.45,0]}/><meshStandardMaterial color="#f4c76d" emissive="#a66c23" emissiveIntensity={.5}/></mesh>
+    <color attach="background" args={["#9bc7c3"]} />
+    <fog attach="fog" args={["#9bc7c3", 24, 72]} />
+    <Sky distance={450000} sunPosition={[30, 40, 20]} inclination={0.52} azimuth={0.25} />
+    <Stars radius={100} depth={30} count={450} factor={2} fade speed={0.2} />
+    <ambientLight intensity={0.85} />
+    <directionalLight position={[10, 18, 8]} intensity={2.1} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-far={45} shadow-camera-left={-18} shadow-camera-right={18} shadow-camera-top={18} shadow-camera-bottom={-18} />
+    <Environment preset="sunset" />
+    <Island />
+    <Cloud position={[-8, 8, -14]} speed={0.15} opacity={0.32} />
+    <Cloud position={[12, 10, 4]} speed={0.1} opacity={0.22} />
+    <Float speed={1.4} rotationIntensity={0.15} floatIntensity={0.35}>
+      <mesh position={[4, terrainHeight(4, 2) + 2.3, 2]}><dodecahedronGeometry args={[0.45, 0]} /><meshStandardMaterial color="#f4c76d" emissive="#a66c23" emissiveIntensity={0.5} /></mesh>
     </Float>
-    <Avatar cameraMode={cameraMode}/>
+    <Avatar cameraMode={cameraMode} />
   </>;
 }
 
-export default function WorldScene({cameraMode}:Props){
-  return <Canvas shadows dpr={[1,1.6]} camera={{position:[0,3,8],fov:55}} gl={{antialias:true, powerPreference:"high-performance"}}>
-    <SceneContent cameraMode={cameraMode}/>
+export default function WorldScene({ cameraMode }: Props) {
+  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 3, 8], fov: 55 }} gl={{ antialias: true, powerPreference: "high-performance" }}>
+    <SceneContent cameraMode={cameraMode} />
   </Canvas>;
 }
