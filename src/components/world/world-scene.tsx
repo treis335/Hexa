@@ -52,8 +52,8 @@ function Avatar({ cameraMode }: Props) {
     if(!root.current)return;
     const k=keys.current as Record<string,boolean>;
     const t=(window as any).__hexaMoveState ?? {};
-    const forward=k.KeyW||k.ArrowUp||t.forward||t.back;
-    const backward=k.KeyS||k.ArrowDown;
+    const forward=k.KeyW||k.ArrowUp||t.forward;
+    const backward=k.KeyS||k.ArrowDown||t.back;
     const left=k.KeyA||k.ArrowLeft||t.left;
     const right=k.KeyD||k.ArrowRight||t.right;
     const dir=(forward?1:0)-(backward?1:0);
