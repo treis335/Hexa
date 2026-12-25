@@ -2,7 +2,7 @@
 
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Cloud, Environment, Float, Sky, Stars } from "@react-three/drei";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 type Props = { cameraMode: "third" | "first"; onDiscover: () => void };
@@ -220,7 +220,7 @@ function Avatar({ cameraMode, onDiscover }: Props) {
   </group>;
 }
 
-function SceneContent({ cameraMode, onDiscover }: Props) {
+function SceneContent({ cameraMode, onDiscover, relicVisible }: Props & { relicVisible: boolean }) {
   return <>
     <color attach="background" args={["#9bc7c3"]} />
     <fog attach="fog" args={["#9bc7c3", 24, 72]} />
@@ -233,14 +233,19 @@ function SceneContent({ cameraMode, onDiscover }: Props) {
     <Cloud position={[-8, 8, -14]} speed={0.15} opacity={0.32} />
     <Cloud position={[12, 10, 4]} speed={0.1} opacity={0.22} />
     <Float speed={1.4} rotationIntensity={0.15} floatIntensity={0.35}>
-      <mesh position={[4, terrainHeight(4, 2) + 2.3, 2]}><dodecahedronGeometry args={[0.45, 0]} /><meshStandardMaterial color="#f4c76d" emissive="#a66c23" emissiveIntensity={0.5} /></mesh>
+      {relicVisible && <group position={[4, terrainHeight(4, 2) + 2.3, 2]}>
+        <mesh><dodecahedronGeometry args={[0.45, 0]} /><meshStandardMaterial color="#f4c76d" emissive="#a66c23" emissiveIntensity={0.8} metalness={0.35} roughness={0.24} /></mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.78, 0.035, 8, 48]} /><meshBasicMaterial color="#ffe3a0" transparent opacity={0.8} /></mesh>
+      </group>}
     </Float>
     <Avatar cameraMode={cameraMode} onDiscover={onDiscover} />
   </>;
 }
 
 export default function WorldScene({ cameraMode, onDiscover }: Props) {
+  const [relicVisible, setRelicVisible] = useState(true);
+  const discover = () => { setRelicVisible(false); onDiscover(); };
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 3, 8], fov: 55 }} gl={{ antialias: true, powerPreference: "high-performance" }}>
-    <SceneContent cameraMode={cameraMode} onDiscover={onDiscover} />
+    <SceneContent cameraMode={cameraMode} onDiscover={discover} relicVisible={relicVisible} />
   </Canvas>;
 }
